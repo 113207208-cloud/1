@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>六都租屋可負擔性及實質購買力分析系統</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .card {
+      background: #ffffff;
+      border-radius: 0.875rem;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    .slider-minimal { accent-color: #334155; }
+    .badge-l1 { background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
+    .badge-l2 { background: #f0f9ff; color: #075985; border: 1px solid #bae6fd; }
+    .badge-l3 { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+    .badge-l4 { background: #fff7ed; color: #9a3412; border: 1px solid #fed7aa; }
+    .badge-l5 { background: #fff1f2; color: #9f1239; border: 1px solid #fecdd3; }
+    .preset-btn {
+      transition: all 0.15s ease;
+    }
+    .preset-btn:active {
+      transform: scale(0.98);
+    }
+  </style>
+</head>
+<body class="antialiased pb-16">
+
+  <!-- Minimalist Header -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-40">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div>
+        <h1 class="text-lg sm:text-xl font-bold tracking-tight">
+          六都租屋可負擔性及實質購買力分析系統
+        </h1>
+        <p class="text-xs text-slate-400 mt-0.5">
+          110–115年六都薪資、租金基準與居住負擔評估
+        </p>
+      </div>
+      <div class="text-xs text-slate-300 bg-slate-800/80 border border-slate-700 px-3 py-1.5 rounded-lg shrink-0">
+        物價基準：<span id="cpiInfoTag" class="font-semibold text-white">114年 總CPI 109.60 ｜ 房租CPI 108.87</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-6 space-y-6">
+
+    <!-- STEP 1: Input Parameters & One-Click Presets -->
+    <section class="card p-5 sm:p-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 pb-4 border-b border-slate-100">
+        <div>
+          <span class="text-[11px] font-bold tracking-wider text-slate-400 uppercase">STEP 01</span>
+          <h2 class="text-base sm:text-lg font-bold text-slate-900">個人薪資、租金與城市條件設定</h2>
+        </div>
+        <button onclick="applyAllSixCityAverage()" class="px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer self-start sm:self-auto preset-btn">
+          套用六都同齡平均薪資與租金
+        </button>
+      </div>
+
+      <!-- Top Row: Year, Age, City -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
+        <div class="bg-slate-50/70 p-3.5 rounded-xl border border-slate-200/80">
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">分析年度</label>
+          <select id="inputYear" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-400">
+            <option value="110">110年</option>
+            <option value="111">111年</option>
+            <option value="112">112年</option>
+            <option value="113">113年</option>
+            <option value="114" selected>114年</option>
+            <option value="115">115年</option>
+          </select>
+        </div>
+
+        <div class="bg-slate-50/70 p-3.5 rounded-xl border border-slate-200/80">
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">對照年齡層</label>
+          <select id="inputAge" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-400">
+            <option value="未滿25歲">未滿 25 歲</option>
+            <option value="25-29歲" selected>25 – 29 歲</option>
+            <option value="未滿30歲">未滿 30 歲</option>
+            <option value="30-39歲">30 – 39 歲</option>
+            <option value="40-49歲">40 – 49 歲</option>
+            <option value="50-64歲">50 – 64 歲</option>
+            <option value="65歲以上">65 歲以上</option>
+            <option value="總計">全體受僱員工總計</option>
+          </select>
+        </div>
+
+        <div class="bg-slate-50/70 p-3.5 rounded-xl border border-slate-200/80">
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">主要評估城市</label>
+          <select id="inputCity" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-400">
+            <option value="臺北市">臺北市</option>
+            <option value="新北市" selected>新北市</option>
+            <option value="桃園市">桃園市</option>
+            <option value="臺中市">臺中市</option>
+            <option value="臺南市">臺南市</option>
+            <option value="高雄市">高雄市</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Bottom Row: Salary, Rent, Basic Living Expense -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <!-- Monthly Salary -->
+        <div class="bg-slate-50/70 p-4 rounded-xl border border-slate-200/80 flex flex-col justify-between">
+          <div>
+            <div class="flex justify-between items-center mb-1.5">
+              <label class="text-xs font-bold text-slate-800">每月總薪資 (元)</label>
+              <span class="text-[11px] text-slate-400">含獎金津貼月均</span>
+            </div>
+            <input id="inputSalary" type="number" min="15000" max="500000" step="500" value="48000"
+              class="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-lg font-black text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-400" />
+            <input id="sliderSalary" type="range" min="25000" max="180000" step="500" value="48000"
+              class="w-full mt-2.5 slider-minimal cursor-pointer" />
+          </div>
+          <div class="mt-3 pt-2.5 border-t border-slate-200/70">
+            <div class="text-[11px] text-slate-500 mb-1.5">快速套用基準</div>
+            <div class="flex flex-wrap gap-1.5">
+              <button onclick="applyPresetSalary('cityMean')" class="preset-btn px-2 py-1 text-[11px] rounded-md bg-white border border-slate-200 hover:bg-slate-800 hover:text-white font-medium text-slate-700 cursor-pointer">
+                該市同齡平均
+              </button>
+              <button onclick="applyPresetSalary('cityMedian')" class="preset-btn px-2 py-1 text-[11px] rounded-md bg-white border border-slate-200 hover:bg-slate-800 hover:text-white font-medium text-slate-700 cursor-pointer">
+                該市同齡中位數
+              </button>
+              <button onclick="applyPresetSalary('sixCityAgeMean')" class="preset-btn px-2 py-1 text-[11px] rounded-md bg-white border border-slate-200 hover:bg-slate-800 hover:text-white font-medium text-slate-700 cursor-pointer">
+                六都同齡平均
+              </button>
+              <button onclick="applyPresetSalary('sixCityAllMean')" class="preset-btn px-2 py-1 text-[11px] rounded-md bg-white border border-slate-200 hover:bg-slate-800 hover:text-white font-medium text-slate-700 cursor-pointer">
+                六都全體平均
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Monthly Rent -->
+        <div class="bg-slate-50/70 p-4 rounded-xl border border-slate-200/80 flex flex-col justify-between">
+          <div>
+            <div class="flex justify-between items-center mb-1.5">
+              <label class="text-xs font-bold text-slate-800">每月租金支出 (元)</label>
+              <span class="text-[11px] text-slate-400">可自行輸入或套用</span>
+            </div>
+            <input id="inputRent" type="number" min="2000" max="200000" step="500" value="18000"
+              class="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-lg font-black text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-400" />
+            <input id="sliderRent" type="range" min="4000" max="80000" step="500" value="18000"
+              class="w-full mt-2.5 slider-minimal cursor-pointer" />
+          </div>
+          <div class="mt-3 pt-2.5 border-t border-slate-200/70">
+            <div class="text-[11px] text-slate-500 mb-1.5">快速套用基準</div>
+            <div class="flex flex-wrap gap-1.5">
+              <button onclick="applyPresetRent('cityMean')" class="preset-btn px-2 py-1 text-[11px] rounded-md bg-white border border-slate-200 hover:bg-slate-800 hover:text-white font-medium text-slate-700 cursor-pointer">
+                該市平均租金
+              </button>
+              <button onclick="applyPresetRent('cityMedian')" class="preset-btn px-2 py-1 text-[11px] rounded-md bg-white border border-slate-200 hover:bg-slate-800 hover:text-white font-medium text-slate-700 cursor-pointer">
+                該市中位數租金
+              </button>
+              <button onclick="applyPresetRent('sixCityMean')" class="preset-btn px-2 py-1 text-[11px] rounded-md bg-white border border-slate-200 hover:bg-slate-800 hover:text-white font-medium text-slate-700 cursor-pointer">
+                六都平均租金
+              </button>
+              <button onclick="applyPresetRent('rir30')" class="preset-btn px-2 py-1 text-[11px] rounded-md bg-white border border-slate-200 hover:bg-slate-800 hover:text-white font-medium text-slate-700 cursor-pointer">
+                薪資30%上限
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Non-housing Basic Living Expense -->
+        <div class="bg-slate-50/70 p-4 rounded-xl border border-slate-200/80 flex flex-col justify-between">
+          <div>
+            <div class="flex justify-between items-center mb-1.5">
+              <label class="text-xs font-bold text-slate-800">每月基本生活費 (不含房租)</label>
+              <button onclick="resetLivingToOfficial()" class="text-[11px] underline text-slate-500 hover:text-slate-900 font-medium cursor-pointer">重設官方值</button>
+            </div>
+            <input id="inputLiving" type="number" min="5000" max="100000" step="500" value="20605"
+              class="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-lg font-black text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-400" />
+            <input id="sliderLiving" type="range" min="8000" max="50000" step="500" value="20605"
+              class="w-full mt-2.5 slider-minimal cursor-pointer" />
+          </div>
+          <div class="mt-3 pt-2.5 border-t border-slate-200/70 text-[11px] text-slate-500 leading-relaxed">
+            用於剩餘所得法扣除食衣交通等日常必要開銷，預設依選定城市 110 年非住宅基本生活費隨當期 CPI 調整。
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 2: Dual Affordability Diagnosis -->
+    <section class="card p-5 sm:p-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5 pb-4 border-b border-slate-100">
+        <div>
+          <span class="text-[11px] font-bold tracking-wider text-slate-400 uppercase">STEP 02</span>
+          <h2 class="text-base sm:text-lg font-bold text-slate-900">租屋可負擔性雙軌評估</h2>
+        </div>
+        <div id="overallGradePill" class="px-3.5 py-1.5 rounded-lg text-xs font-bold badge-l3 self-start sm:self-auto">
+          綜合分級：第三級・負擔偏重
+        </div>
+      </div>
+
+      <!-- Dual Diagnosis Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <!-- Card A: Traditional RIR -->
+        <div class="p-5 rounded-xl bg-slate-50/70 border border-slate-200/80 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-slate-500">指標 A ｜ 傳統租金所得比 (RIR)</span>
+              <span id="rirBadge" class="px-2.5 py-0.5 rounded-md text-xs font-bold badge-l3">負擔偏重</span>
+            </div>
+            <div class="flex items-baseline gap-3 mt-2.5">
+              <span id="rirValue" class="text-3xl sm:text-4xl font-black text-slate-900">37.5%</span>
+              <span class="text-xs text-slate-500">國際警戒線：30.0%</span>
+            </div>
+            <!-- Progress bar -->
+            <div class="w-full bg-slate-200 h-2.5 rounded-full mt-3.5 overflow-hidden relative">
+              <div id="rirBar" class="h-full bg-amber-500 transition-all duration-300" style="width: 37.5%"></div>
+              <div class="absolute top-0 bottom-0 w-0.5 bg-slate-900" style="left: 30%" title="30% 警戒線"></div>
+              <div class="absolute top-0 bottom-0 w-0.5 bg-slate-600" style="left: 40%" title="40% 過度負擔線"></div>
+              <div class="absolute top-0 bottom-0 w-0.5 bg-slate-600" style="left: 50%" title="50% 嚴重負擔線"></div>
+            </div>
+            <div class="flex justify-between text-[10px] text-slate-400 font-medium mt-1.5">
+              <span>0%</span>
+              <span class="text-slate-700 font-bold">30% 警戒</span>
+              <span>40% 過度</span>
+              <span>50% 嚴重</span>
+              <span>100%</span>
+            </div>
+          </div>
+          <p id="rirDesc" class="text-xs text-slate-600 mt-3 leading-relaxed">
+            計算中...
+          </p>
+        </div>
+
+        <!-- Card B: Residual Income Approach -->
+        <div class="p-5 rounded-xl bg-slate-50/70 border border-slate-200/80 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-slate-500">指標 B ｜ 剩餘所得法 (Residual Income)</span>
+              <span id="resBadge" class="px-2.5 py-0.5 rounded-md text-xs font-bold badge-l3">生存警戒</span>
+            </div>
+            <div class="flex items-baseline gap-3 mt-2.5">
+              <span id="resValue" class="text-3xl sm:text-4xl font-black text-slate-900">$9,395</span>
+              <span class="text-xs text-slate-500">安全緩衝線：$10,000 / 月</span>
+            </div>
+            <!-- Breakdown -->
+            <div class="mt-3.5 text-xs grid grid-cols-3 gap-2 text-center">
+              <div class="bg-white p-2 rounded-lg border border-slate-200/80">
+                <div class="text-[11px] text-slate-400">月租金</div>
+                <div id="resRentVal" class="font-bold text-slate-800 mt-0.5">-$18,000</div>
+              </div>
+              <div class="bg-white p-2 rounded-lg border border-slate-200/80">
+                <div class="text-[11px] text-slate-400">基本生活費</div>
+                <div id="resLivingVal" class="font-bold text-slate-800 mt-0.5">-$20,605</div>
+              </div>
+              <div class="bg-white p-2 rounded-lg border border-slate-200/80">
+                <div class="text-[11px] text-slate-400">每月剩餘所得</div>
+                <div id="resNetVal" class="font-black text-slate-900 mt-0.5">$9,395</div>
+              </div>
+            </div>
+          </div>
+          <p id="resDesc" class="text-xs text-slate-600 mt-3 leading-relaxed">
+            計算中...
+          </p>
+        </div>
+      </div>
+
+      <!-- Concise Objective Explanation of RIR & Residual Income -->
+      <div class="mt-4 p-4 rounded-xl bg-slate-50 border border-slate-200/90 text-xs sm:text-sm text-slate-700 leading-relaxed space-y-1.5" id="indicatorSummaryBox">
+        <div id="rirSummaryLine">載入中...</div>
+        <div id="resSummaryLine">載入中...</div>
+      </div>
+    </section>
+
+    <!-- STEP 3: Six-City Affordability Grading Comparison -->
+    <section class="card p-5 sm:p-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-4 border-b border-slate-100">
+        <div>
+          <span class="text-[11px] font-bold tracking-wider text-slate-400 uppercase">STEP 03</span>
+          <h2 class="text-base sm:text-lg font-bold text-slate-900">六都負擔分級橫向對照</h2>
+        </div>
+        <span class="text-xs text-slate-500">
+          比較「輸入租金」與「各都平均租金」之剩餘所得與負擔級距
+        </span>
+      </div>
+
+      <!-- Grade Legend Bar -->
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 mb-5 text-[11px]">
+        <div class="p-2 rounded-lg badge-l1 font-bold text-center">第1級・舒適可負擔<br><span class="font-normal">RIR≤30% 且 剩餘≥1.5萬</span></div>
+        <div class="p-2 rounded-lg badge-l2 font-bold text-center">第2級・穩健尚可<br><span class="font-normal">RIR≤35% 且 剩餘≥1萬</span></div>
+        <div class="p-2 rounded-lg badge-l3 font-bold text-center">第3級・負擔偏重<br><span class="font-normal">RIR 30–40% 或 剩餘&lt;1萬</span></div>
+        <div class="p-2 rounded-lg badge-l4 font-bold text-center">第4級・過度負擔<br><span class="font-normal">RIR &gt;40% 且 剩餘≥0</span></div>
+        <div class="p-2 rounded-lg badge-l5 font-bold text-center col-span-2 sm:col-span-1">第5級・住房貧窮<br><span class="font-normal">剩餘所得 &lt; $0</span></div>
+      </div>
+
+      <!-- Six-City Charts -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-6">
+        <div class="lg:col-span-7">
+          <h4 class="text-xs font-bold text-slate-600 mb-2">六都剩餘所得對比：「輸入租金」vs.「各都平均租金」</h4>
+          <div class="h-60">
+            <canvas id="sixCityChart"></canvas>
+          </div>
+        </div>
+        <div class="lg:col-span-5">
+          <h4 class="text-xs font-bold text-slate-600 mb-2">六都官方平均月薪 vs. 平均月租金基準 (<span id="chartYrLabel">114</span>年)</h4>
+          <div class="h-60">
+            <canvas id="sixCityMarketChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Six-City Grading Table -->
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead>
+            <tr class="bg-slate-50 text-slate-600 border-y border-slate-200">
+              <th class="py-2.5 px-3 font-bold">六都城市</th>
+              <th class="py-2.5 px-3 font-bold text-right">同齡平均月薪</th>
+              <th class="py-2.5 px-3 font-bold text-right">當地平均租金</th>
+              <th class="py-2.5 px-3 font-bold text-right">當地基本生活費</th>
+              <th class="py-2.5 px-3 font-bold text-right">以「輸入租金」剩餘所得</th>
+              <th class="py-2.5 px-3 font-bold text-center">以「輸入租金」分級</th>
+              <th class="py-2.5 px-3 font-bold text-center">若租「當地平均」分級</th>
+            </tr>
+          </thead>
+          <tbody id="sixCityTableBody" class="divide-y divide-slate-100">
+            <!-- Populated by JS -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- STEP 4: Salary PR Percentile & CPI Purchasing Power -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Left: Salary PR Distribution (7 cols) -->
+      <div class="card p-5 sm:p-6 lg:col-span-7 flex flex-col justify-between">
+        <div>
+          <div class="flex items-start justify-between gap-4 flex-wrap pb-3 border-b border-slate-100">
+            <div>
+              <span class="text-[11px] font-bold tracking-wider text-slate-400 uppercase">STEP 04A</span>
+              <h3 class="text-base sm:text-lg font-bold text-slate-900 mt-0.5">
+                <span id="prTitleCity">新北市</span>「<span id="prTitleAge">25-29歲</span>」同齡薪資落點
+              </h3>
+            </div>
+            <div class="text-right bg-slate-900 text-white px-3.5 py-1.5 rounded-xl">
+              <div class="text-[10px] text-slate-300">同齡同市 PR 值</div>
+              <div class="text-xl sm:text-2xl font-black leading-tight">PR <span id="prScoreVal">50</span></div>
+            </div>
+          </div>
+
+          <p id="prNarrative" class="text-xs sm:text-sm text-slate-600 mt-3 leading-relaxed">
+            載入計算中...
+          </p>
+
+          <!-- Official Mean & Median KPI row -->
+          <div class="grid grid-cols-3 gap-3 mt-4">
+            <div class="p-3 rounded-xl bg-slate-50/80 border border-slate-200/80">
+              <div class="text-[11px] text-slate-500">您的輸入月薪</div>
+              <div id="kpiUserSal" class="text-base sm:text-lg font-black text-slate-900 mt-0.5">$48,000</div>
+              <div id="kpiUserAnnual" class="text-[11px] text-slate-400">年薪約 57.6 萬</div>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50/80 border border-slate-200/80">
+              <div class="text-[11px] text-slate-500">官方中位數 (PR 50)</div>
+              <div id="kpiMedSal" class="text-base sm:text-lg font-black text-slate-900 mt-0.5">$45,167</div>
+              <div id="kpiDiffMed" class="text-[11px] font-semibold text-emerald-700">高於中位數</div>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50/80 border border-slate-200/80">
+              <div class="text-[11px] text-slate-500">官方平均月薪</div>
+              <div id="kpiMeanSal" class="text-base sm:text-lg font-black text-slate-900 mt-0.5">$51,833</div>
+              <div id="kpiDiffMean" class="text-[11px] font-semibold text-rose-700">低於平均</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-4 h-48 relative">
+          <canvas id="prDistChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Right: Purchasing Power Converter (5 cols) -->
+      <div class="card p-5 sm:p-6 lg:col-span-5 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between gap-2 flex-wrap pb-3 border-b border-slate-100">
+            <div>
+              <span class="text-[11px] font-bold tracking-wider text-slate-400 uppercase">STEP 04B</span>
+              <h3 class="text-base sm:text-lg font-bold text-slate-900 mt-0.5">實質購買力換算</h3>
+            </div>
+            <div class="inline-flex rounded-lg bg-slate-100 p-0.5 text-xs font-semibold">
+              <button id="ppModeGross" onclick="setPPMode('gross')" class="px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-xs cursor-pointer">全部月薪</button>
+              <button id="ppModeAfterRent" onclick="setPPMode('afterRent')" class="px-2.5 py-1 rounded-md text-slate-500 hover:text-slate-900 cursor-pointer">扣房租後</button>
+              <button id="ppModeResidual" onclick="setPPMode('residual')" class="px-2.5 py-1 rounded-md text-slate-500 hover:text-slate-900 cursor-pointer">剩餘所得</button>
+            </div>
+          </div>
+
+          <!-- Real vs Nominal box -->
+          <div class="mt-4 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+            <div class="flex justify-between items-baseline">
+              <span class="text-xs font-medium text-slate-600" id="ppTargetLabel">名目月薪總額：</span>
+              <span class="text-base font-black text-slate-900" id="ppNominalAmt">$48,000</span>
+            </div>
+            <div class="flex justify-between items-baseline mt-1.5">
+              <span class="text-xs font-medium text-slate-600">折算 110年基期實質購買力：</span>
+              <span class="text-base font-bold text-slate-800" id="ppRealAmt">$43,796</span>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-2 leading-relaxed" id="ppInflationNote">
+              計算中...
+            </p>
+          </div>
+
+          <!-- Basket items: Bento & Pearl Milk Tea ONLY -->
+          <div class="mt-4 space-y-3" id="ppBasketContainer">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <div class="mt-4 pt-3 border-t border-slate-100 text-[11px] text-slate-400 flex justify-between">
+          <span>資料來源：行政院主計總處 CPI</span>
+          <span id="ppEffectiveCpiBadge" class="font-semibold text-slate-600">有效 CPI：109.60</span>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- EMBEDDED OFFICIAL DATASETS -->
+  <script id="embeddedMeta" type="application/json">
+  {
+    "years": ["110", "111", "112", "113", "114", "115"],
+    "cities": ["臺北市", "新北市", "桃園市", "臺中市", "臺南市", "高雄市"],
+    "ageGroups": ["未滿25歲", "25-29歲", "未滿30歲", "30-39歲", "40-49歲", "50-64歲", "65歲以上", "總計"],
+    "cpi": {"110": 100.0, "111": 102.95, "112": 105.51, "113": 107.81, "114": 109.6, "115": 111.65},
+    "rentCpi": {"110": 100.0, "111": 101.68, "112": 103.88, "113": 106.42, "114": 108.87, "115": 110.64},
+    "salary": {
+      "110": {
+        "新北市": {"未滿25歲": {"mean": 35667, "median": 33500}, "25-29歲": {"mean": 44500, "median": 39417}, "未滿30歲": {"mean": 41833, "median": 37333}, "30-39歲": {"mean": 52583, "median": 44167}, "40-49歲": {"mean": 60833, "median": 47167}, "50-64歲": {"mean": 58667, "median": 44083}, "65歲以上": {"mean": 45250, "median": 34917}, "總計": {"mean": 54417, "median": 42917}},
+        "臺北市": {"未滿25歲": {"mean": 38750, "median": 36667}, "25-29歲": {"mean": 51667, "median": 46000}, "未滿30歲": {"mean": 48417, "median": 43000}, "30-39歲": {"mean": 66333, "median": 56833}, "40-49歲": {"mean": 84000, "median": 68333}, "50-64歲": {"mean": 84833, "median": 60500}, "65歲以上": {"mean": 60333, "median": 38167}, "總計": {"mean": 71500, "median": 55083}},
+        "桃園市": {"未滿25歲": {"mean": 36833, "median": 34583}, "25-29歲": {"mean": 49000, "median": 43083}, "未滿30歲": {"mean": 45333, "median": 39833}, "30-39歲": {"mean": 58000, "median": 49667}, "40-49歲": {"mean": 66083, "median": 54500}, "50-64歲": {"mean": 65917, "median": 49250}, "65歲以上": {"mean": 48833, "median": 36083}, "總計": {"mean": 59583, "median": 47917}},
+        "臺中市": {"未滿25歲": {"mean": 34000, "median": 31500}, "25-29歲": {"mean": 42917, "median": 37000}, "未滿30歲": {"mean": 39917, "median": 34917}, "30-39歲": {"mean": 50833, "median": 41000}, "40-49歲": {"mean": 56167, "median": 43000}, "50-64歲": {"mean": 56000, "median": 41250}, "65歲以上": {"mean": 46000, "median": 32750}, "總計": {"mean": 50750, "median": 39333}},
+        "臺南市": {"未滿25歲": {"mean": 34000, "median": 30833}, "25-29歲": {"mean": 46750, "median": 37750}, "未滿30歲": {"mean": 42583, "median": 35000}, "30-39歲": {"mean": 56500, "median": 43750}, "40-49歲": {"mean": 61583, "median": 46333}, "50-64歲": {"mean": 57667, "median": 41667}, "65歲以上": {"mean": 43167, "median": 32333}, "總計": {"mean": 55167, "median": 41167}},
+        "高雄市": {"未滿25歲": {"mean": 34417, "median": 31583}, "25-29歲": {"mean": 42583, "median": 37250}, "未滿30歲": {"mean": 39917, "median": 35000}, "30-39歲": {"mean": 50583, "median": 42417}, "40-49歲": {"mean": 56417, "median": 45583}, "50-64歲": {"mean": 62000, "median": 46667}, "65歲以上": {"mean": 45500, "median": 33333}, "總計": {"mean": 52833, "median": 41667}}
+      },
+      "111": {
+        "新北市": {"未滿25歲": {"mean": 36750, "median": 34333}, "25-29歲": {"mean": 46083, "median": 40583}, "未滿30歲": {"mean": 43417, "median": 38333}, "30-39歲": {"mean": 53917, "median": 44667}, "40-49歲": {"mean": 62000, "median": 47333}, "50-64歲": {"mean": 59833, "median": 44333}, "65歲以上": {"mean": 46500, "median": 35083}, "總計": {"mean": 55750, "median": 43500}},
+        "臺北市": {"未滿25歲": {"mean": 39833, "median": 37583}, "25-29歲": {"mean": 54333, "median": 47750}, "未滿30歲": {"mean": 50917, "median": 44667}, "30-39歲": {"mean": 69000, "median": 58750}, "40-49歲": {"mean": 86750, "median": 69917}, "50-64歲": {"mean": 88500, "median": 62083}, "65歲以上": {"mean": 61583, "median": 38250}, "總計": {"mean": 74667, "median": 57000}},
+        "桃園市": {"未滿25歲": {"mean": 38167, "median": 35500}, "25-29歲": {"mean": 51250, "median": 44083}, "未滿30歲": {"mean": 47417, "median": 40750}, "30-39歲": {"mean": 59750, "median": 50417}, "40-49歲": {"mean": 67667, "median": 54583}, "50-64歲": {"mean": 67667, "median": 49333}, "65歲以上": {"mean": 49500, "median": 36417}, "總計": {"mean": 61417, "median": 48583}},
+        "臺中市": {"未滿25歲": {"mean": 35417, "median": 32750}, "25-29歲": {"mean": 44750, "median": 38250}, "未滿30歲": {"mean": 41750, "median": 36167}, "30-39歲": {"mean": 52250, "median": 42000}, "40-49歲": {"mean": 57667, "median": 43583}, "50-64歲": {"mean": 57083, "median": 41750}, "65歲以上": {"mean": 46417, "median": 33167}, "總計": {"mean": 52333, "median": 40250}},
+        "臺南市": {"未滿25歲": {"mean": 35417, "median": 32000}, "25-29歲": {"mean": 49333, "median": 38917}, "未滿30歲": {"mean": 45000, "median": 36417}, "30-39歲": {"mean": 57917, "median": 44000}, "40-49歲": {"mean": 63083, "median": 46917}, "50-64歲": {"mean": 59167, "median": 42250}, "65歲以上": {"mean": 44000, "median": 33083}, "總計": {"mean": 56917, "median": 41917}},
+        "高雄市": {"未滿25歲": {"mean": 36000, "median": 32833}, "25-29歲": {"mean": 44167, "median": 38250}, "未滿30歲": {"mean": 41500, "median": 36167}, "30-39歲": {"mean": 51917, "median": 42833}, "40-49歲": {"mean": 57833, "median": 45667}, "50-64歲": {"mean": 63167, "median": 46417}, "65歲以上": {"mean": 46500, "median": 33833}, "總計": {"mean": 54333, "median": 42167}}
+      },
+      "112": {
+        "新北市": {"未滿25歲": {"mean": 38333, "median": 36000}, "25-29歲": {"mean": 47750, "median": 42000}, "未滿30歲": {"mean": 45000, "median": 40000}, "30-39歲": {"mean": 55000, "median": 45750}, "40-49歲": {"mean": 61750, "median": 47917}, "50-64歲": {"mean": 60083, "median": 45167}, "65歲以上": {"mean": 47417, "median": 36167}, "總計": {"mean": 56500, "median": 44417}},
+        "臺北市": {"未滿25歲": {"mean": 41833, "median": 39667}, "25-29歲": {"mean": 56333, "median": 49917}, "未滿30歲": {"mean": 52833, "median": 46667}, "30-39歲": {"mean": 70583, "median": 60667}, "40-49歲": {"mean": 86333, "median": 70750}, "50-64歲": {"mean": 88417, "median": 63833}, "65歲以上": {"mean": 61750, "median": 39833}, "總計": {"mean": 75750, "median": 59000}},
+        "桃園市": {"未滿25歲": {"mean": 39333, "median": 36750}, "25-29歲": {"mean": 53333, "median": 45083}, "未滿30歲": {"mean": 49250, "median": 41833}, "30-39歲": {"mean": 60917, "median": 51167}, "40-49歲": {"mean": 67250, "median": 53917}, "50-64歲": {"mean": 67917, "median": 49833}, "65歲以上": {"mean": 50833, "median": 37500}, "總計": {"mean": 62167, "median": 49333}},
+        "臺中市": {"未滿25歲": {"mean": 37000, "median": 34167}, "25-29歲": {"mean": 46250, "median": 39667}, "未滿30歲": {"mean": 43333, "median": 37583}, "30-39歲": {"mean": 53000, "median": 42917}, "40-49歲": {"mean": 57417, "median": 44167}, "50-64歲": {"mean": 57417, "median": 42250}, "65歲以上": {"mean": 46833, "median": 34250}, "總計": {"mean": 53000, "median": 41250}},
+        "臺南市": {"未滿25歲": {"mean": 37167, "median": 33750}, "25-29歲": {"mean": 51917, "median": 40417}, "未滿30歲": {"mean": 47250, "median": 37833}, "30-39歲": {"mean": 58500, "median": 44417}, "40-49歲": {"mean": 62583, "median": 47167}, "50-64歲": {"mean": 59583, "median": 42833}, "65歲以上": {"mean": 44417, "median": 34083}, "總計": {"mean": 57500, "median": 42667}},
+        "高雄市": {"未滿25歲": {"mean": 37417, "median": 34750}, "25-29歲": {"mean": 45333, "median": 39917}, "未滿30歲": {"mean": 42750, "median": 37917}, "30-39歲": {"mean": 52167, "median": 43750}, "40-49歲": {"mean": 57417, "median": 46000}, "50-64歲": {"mean": 62000, "median": 46667}, "65歲以上": {"mean": 47000, "median": 35000}, "總計": {"mean": 54333, "median": 43167}}
+      },
+      "113": {
+        "新北市": {"未滿25歲": {"mean": 40250, "median": 37583}, "25-29歲": {"mean": 49917, "median": 43667}, "未滿30歲": {"mean": 47250, "median": 41667}, "30-39歲": {"mean": 57500, "median": 47750}, "40-49歲": {"mean": 64333, "median": 49833}, "50-64歲": {"mean": 63500, "median": 47167}, "65歲以上": {"mean": 50083, "median": 37667}, "總計": {"mean": 59250, "median": 46417}},
+        "臺北市": {"未滿25歲": {"mean": 43583, "median": 40917}, "25-29歲": {"mean": 58083, "median": 51250}, "未滿30歲": {"mean": 54583, "median": 47917}, "30-39歲": {"mean": 73083, "median": 62750}, "40-49歲": {"mean": 88833, "median": 72500}, "50-64歲": {"mean": 93167, "median": 67833}, "65歲以上": {"mean": 65333, "median": 41250}, "總計": {"mean": 78917, "median": 61250}},
+        "桃園市": {"未滿25歲": {"mean": 41667, "median": 38750}, "25-29歲": {"mean": 55750, "median": 47083}, "未滿30歲": {"mean": 51750, "median": 43667}, "30-39歲": {"mean": 64167, "median": 53583}, "40-49歲": {"mean": 70583, "median": 57083}, "50-64歲": {"mean": 71333, "median": 51583}, "65歲以上": {"mean": 52583, "median": 38917}, "總計": {"mean": 65500, "median": 51333}},
+        "臺中市": {"未滿25歲": {"mean": 38667, "median": 35667}, "25-29歲": {"mean": 49083, "median": 41333}, "未滿30歲": {"mean": 45833, "median": 39333}, "30-39歲": {"mean": 55917, "median": 44500}, "40-49歲": {"mean": 60583, "median": 46250}, "50-64歲": {"mean": 60417, "median": 44333}, "65歲以上": {"mean": 49750, "median": 35750}, "總計": {"mean": 56083, "median": 43083}},
+        "臺南市": {"未滿25歲": {"mean": 38750, "median": 34917}, "25-29歲": {"mean": 55167, "median": 42000}, "未滿30歲": {"mean": 50333, "median": 39583}, "30-39歲": {"mean": 62167, "median": 46583}, "40-49歲": {"mean": 65917, "median": 49417}, "50-64歲": {"mean": 63083, "median": 45083}, "65歲以上": {"mean": 46833, "median": 35667}, "總計": {"mean": 61083, "median": 44833}},
+        "高雄市": {"未滿25歲": {"mean": 39333, "median": 36000}, "25-29歲": {"mean": 48417, "median": 41667}, "未滿30歲": {"mean": 45583, "median": 39667}, "30-39歲": {"mean": 55083, "median": 45833}, "40-49歲": {"mean": 60167, "median": 48417}, "50-64歲": {"mean": 64417, "median": 48167}, "65歲以上": {"mean": 49250, "median": 36083}, "總計": {"mean": 57250, "median": 45167}}
+      },
+      "114": {
+        "新北市": {"未滿25歲": {"mean": 41333, "median": 38583}, "25-29歲": {"mean": 51833, "median": 45167}, "未滿30歲": {"mean": 49167, "median": 43000}, "30-39歲": {"mean": 59583, "median": 49167}, "40-49歲": {"mean": 66167, "median": 51167}, "50-64歲": {"mean": 66250, "median": 48583}, "65歲以上": {"mean": 51583, "median": 38750}, "總計": {"mean": 61500, "median": 47750}},
+        "臺北市": {"未滿25歲": {"mean": 44667, "median": 41750}, "25-29歲": {"mean": 59333, "median": 52583}, "未滿30歲": {"mean": 56167, "median": 49417}, "30-39歲": {"mean": 75167, "median": 64333}, "40-49歲": {"mean": 90917, "median": 73583}, "50-64歲": {"mean": 96417, "median": 70083}, "65歲以上": {"mean": 66667, "median": 42167}, "總計": {"mean": 81417, "median": 63000}},
+        "桃園市": {"未滿25歲": {"mean": 42917, "median": 39583}, "25-29歲": {"mean": 57750, "median": 48583}, "未滿30歲": {"mean": 53917, "median": 45250}, "30-39歲": {"mean": 66500, "median": 55000}, "40-49歲": {"mean": 73083, "median": 58750}, "50-64歲": {"mean": 74417, "median": 53333}, "65歲以上": {"mean": 55167, "median": 39750}, "總計": {"mean": 68250, "median": 52833}},
+        "臺中市": {"未滿25歲": {"mean": 40167, "median": 37000}, "25-29歲": {"mean": 50417, "median": 42417}, "未滿30歲": {"mean": 47500, "median": 40667}, "30-39歲": {"mean": 57667, "median": 45750}, "40-49歲": {"mean": 62583, "median": 47333}, "50-64歲": {"mean": 62333, "median": 45500}, "65歲以上": {"mean": 50500, "median": 36750}, "總計": {"mean": 58083, "median": 44333}},
+        "臺南市": {"未滿25歲": {"mean": 39833, "median": 36000}, "25-29歲": {"mean": 59083, "median": 43167}, "未滿30歲": {"mean": 53917, "median": 40917}, "30-39歲": {"mean": 66083, "median": 47583}, "40-49歲": {"mean": 68833, "median": 50417}, "50-64歲": {"mean": 65167, "median": 46417}, "65歲以上": {"mean": 48750, "median": 36917}, "總計": {"mean": 64167, "median": 46083}},
+        "高雄市": {"未滿25歲": {"mean": 40417, "median": 37167}, "25-29歲": {"mean": 49667, "median": 42750}, "未滿30歲": {"mean": 47000, "median": 40917}, "30-39歲": {"mean": 56667, "median": 47083}, "40-49歲": {"mean": 62000, "median": 49833}, "50-64歲": {"mean": 65917, "median": 49083}, "65歲以上": {"mean": 50500, "median": 37083}, "總計": {"mean": 59000, "median": 46500}}
+      },
+      "115": {
+        "新北市": {"未滿25歲": {"mean": 42445, "median": 39610}, "25-29歲": {"mean": 53823, "median": 46719}, "未滿30歲": {"mean": 51162, "median": 44376}, "30-39歲": {"mean": 61741, "median": 50626}, "40-49歲": {"mean": 68053, "median": 52537}, "50-64歲": {"mean": 69119, "median": 50042}, "65歲以上": {"mean": 53128, "median": 39864}, "總計": {"mean": 63835, "median": 49121}},
+        "臺北市": {"未滿25歲": {"mean": 45778, "median": 42600}, "25-29歲": {"mean": 60610, "median": 53951}, "未滿30歲": {"mean": 57797, "median": 50964}, "30-39歲": {"mean": 77310, "median": 65956}, "40-49歲": {"mean": 93050, "median": 74687}, "50-64歲": {"mean": 99780, "median": 72408}, "65歲以上": {"mean": 68028, "median": 43104}, "總計": {"mean": 83996, "median": 64800}},
+        "桃園市": {"未滿25歲": {"mean": 44204, "median": 40434}, "25-29歲": {"mean": 59822, "median": 50131}, "未滿30歲": {"mean": 56175, "median": 46890}, "30-39歲": {"mean": 68918, "median": 56454}, "40-49歲": {"mean": 75672, "median": 60466}, "50-64歲": {"mean": 77634, "median": 55142}, "65歲以上": {"mean": 57650, "median": 40601}, "總計": {"mean": 71115, "median": 54377}},
+        "臺中市": {"未滿25歲": {"mean": 41725, "median": 38383}, "25-29歲": {"mean": 51787, "median": 43529}, "未滿30歲": {"mean": 49228, "median": 42046}, "30-39歲": {"mean": 59472, "median": 47035}, "40-49歲": {"mean": 64649, "median": 48441}, "50-64歲": {"mean": 64310, "median": 46698}, "65歲以上": {"mean": 51261, "median": 37778}, "總計": {"mean": 60154, "median": 45619}},
+        "臺南市": {"未滿25歲": {"mean": 40946, "median": 37117}, "25-29歲": {"mean": 61742, "median": 44366}, "未滿30歲": {"mean": 56343, "median": 42296}, "30-39歲": {"mean": 69057, "median": 48604}, "40-49歲": {"mean": 71878, "median": 51437}, "50-64歲": {"mean": 67320, "median": 47790}, "65歲以上": {"mean": 50745, "median": 38211}, "總計": {"mean": 67055, "median": 47368}},
+        "高雄市": {"未滿25歲": {"mean": 41531, "median": 38372}, "25-29歲": {"mean": 50949, "median": 43861}, "未滿30歲": {"mean": 48461, "median": 42206}, "30-39歲": {"mean": 58297, "median": 48367}, "40-49歲": {"mean": 63889, "median": 51290}, "50-64歲": {"mean": 67452, "median": 50016}, "65歲以上": {"mean": 51782, "median": 38111}, "總計": {"mean": 60803, "median": 47872}}
+      }
+    },
+    "sixCityRents": {
+      "110": {"新北市": {"median": 18000, "mean": 20091}, "臺北市": {"median": 26100, "mean": 29100}, "桃園市": {"median": 14400, "mean": 16100}, "臺中市": {"median": 15100, "mean": 16900}, "臺南市": {"median": 13000, "mean": 14500}, "高雄市": {"median": 13500, "mean": 15100}},
+      "111": {"新北市": {"median": 19500, "mean": 20641}, "臺北市": {"median": 28300, "mean": 29900}, "桃園市": {"median": 15600, "mean": 16500}, "臺中市": {"median": 16400, "mean": 17300}, "臺南市": {"median": 14000, "mean": 14900}, "高雄市": {"median": 14600, "mean": 15500}},
+      "112": {"新北市": {"median": 19000, "mean": 19845}, "臺北市": {"median": 27600, "mean": 28800}, "桃園市": {"median": 15200, "mean": 15900}, "臺中市": {"median": 16000, "mean": 16700}, "臺南市": {"median": 13700, "mean": 14300}, "高雄市": {"median": 14200, "mean": 14900}},
+      "113": {"新北市": {"median": 19000, "mean": 19741}, "臺北市": {"median": 27600, "mean": 28600}, "桃園市": {"median": 15200, "mean": 15800}, "臺中市": {"median": 16000, "mean": 16600}, "臺南市": {"median": 13700, "mean": 14200}, "高雄市": {"median": 14200, "mean": 14800}},
+      "114": {"新北市": {"median": 19900, "mean": 20305}, "臺北市": {"median": 28900, "mean": 29400}, "桃園市": {"median": 15900, "mean": 16200}, "臺中市": {"median": 16700, "mean": 17100}, "臺南市": {"median": 14300, "mean": 14600}, "高雄市": {"median": 14900, "mean": 15200}},
+      "115": {"新北市": {"median": 20000, "mean": 20581}, "臺北市": {"median": 29000, "mean": 29800}, "桃園市": {"median": 16000, "mean": 16500}, "臺中市": {"median": 16800, "mean": 17300}, "臺南市": {"median": 14400, "mean": 14800}, "高雄市": {"median": 15000, "mean": 15400}}
+    },
+    "baseLiving110": {"臺北市": 21500, "新北市": 18800, "桃園市": 17600, "臺中市": 17800, "臺南市": 15800, "高雄市": 16400}
+  }
+  </script>
+
+  <script>
+    const APP_META = JSON.parse(document.getElementById('embeddedMeta').textContent);
+
+    const state = {
+      year: '114',
+      age: '25-29歲',
+      city: '新北市',
+      salary: 48000,
+      rent: 18000,
+      living: 20605,
+      customLiving: false,
+      ppMode: 'gross' // 'gross' | 'afterRent' | 'residual'
+    };
+
+    let charts = {};
+
+    function normalCDF(z) {
+      const t = 1 / (1 + 0.2316419 * Math.abs(z));
+      const d = 0.3989423 * Math.exp(-z * z / 2);
+      let prob = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+      if (z > 0) prob = 1 - prob;
+      return prob;
+    }
+
+    function computeLogNormalParams(meanVal, medVal) {
+      const med = Math.max(medVal, 10000);
+      const ratio = Math.max(meanVal / med, 1.013);
+      const sigma = Math.min(Math.max(Math.sqrt(2 * Math.log(ratio)), 0.16), 0.85);
+      const mu = Math.log(med);
+      return { mu, sigma };
+    }
+
+    function computePR(salary, meanVal, medVal) {
+      const { mu, sigma } = computeLogNormalParams(meanVal, medVal);
+      const s = Math.max(salary, 5000);
+      const z = (Math.log(s) - mu) / sigma;
+      return Math.min(Math.max(normalCDF(z) * 100, 0.1), 99.9);
+    }
+
+    function getOfficialLivingExpense(city, year) {
+      const base110 = APP_META.baseLiving110[city] || 18000;
+      const cpi = APP_META.cpi[year] || 100;
+      return Math.round(base110 * (cpi / 100));
+    }
+
+    function fmtNTD(num) {
+      const sign = num < 0 ? '-' : '';
+      return sign + '$' + Math.abs(Math.round(num)).toLocaleString('zh-TW');
+    }
+
+    function classifyAffordability(rir, residual) {
+      if (residual < 0) {
+        return {
+          level: 5,
+          shortLabel: '第5級・住房貧窮',
+          fullLabel: '第五級：住房貧窮（入不敷出）',
+          badgeClass: 'badge-l5'
+        };
+      }
+      if (rir > 40) {
+        return {
+          level: 4,
+          shortLabel: '第4級・過度負擔',
+          fullLabel: '第四級：過度負擔（RIR > 40%）',
+          badgeClass: 'badge-l4'
+        };
+      }
+      if (rir > 30 || residual < 10000) {
+        return {
+          level: 3,
+          shortLabel: '第3級・負擔偏重',
+          fullLabel: '第三級：負擔偏重（RIR 30–40% 或 剩餘 < 1萬）',
+          badgeClass: 'badge-l3'
+        };
+      }
+      if (residual < 15000) {
+        return {
+          level: 2,
+          shortLabel: '第2級・穩健尚可',
+          fullLabel: '第二級：穩健尚可（RIR ≤ 30% 且 剩餘 1–1.5萬）',
+          badgeClass: 'badge-l2'
+        };
+      }
+      return {
+        level: 1,
+        shortLabel: '第1級・舒適可負擔',
+        fullLabel: '第一級：舒適可負擔（RIR ≤ 30% 且 剩餘 ≥ 1.5萬）',
+        badgeClass: 'badge-l1'
+      };
+    }
+
+    function setSalaryValue(val) {
+      state.salary = Math.max(15000, Math.round(val));
+      document.getElementById('inputSalary').value = state.salary;
+      document.getElementById('sliderSalary').value = Math.min(Math.max(state.salary, 25000), 180000);
+      updateAll();
+    }
+
+    function setRentValue(val) {
+      state.rent = Math.max(2000, Math.round(val));
+      document.getElementById('inputRent').value = state.rent;
+      document.getElementById('sliderRent').value = Math.min(Math.max(state.rent, 4000), 80000);
+      updateAll();
+    }
+
+    function applyPresetSalary(type) {
+      const yr = state.year;
+      const city = state.city;
+      const age = state.age;
+      if (type === 'cityMean') {
+        setSalaryValue(APP_META.salary[yr][city][age].mean);
+      } else if (type === 'cityMedian') {
+        setSalaryValue(APP_META.salary[yr][city][age].median);
+      } else if (type === 'sixCityAgeMean') {
+        const sum = APP_META.cities.reduce((acc, c) => acc + APP_META.salary[yr][c][age].mean, 0);
+        setSalaryValue(sum / APP_META.cities.length);
+      } else if (type === 'sixCityAllMean') {
+        const sum = APP_META.cities.reduce((acc, c) => acc + APP_META.salary[yr][c]['總計'].mean, 0);
+        setSalaryValue(sum / APP_META.cities.length);
+      }
+    }
+
+    function applyPresetRent(type) {
+      const yr = state.year;
+      const city = state.city;
+      if (type === 'cityMean') {
+        setRentValue(APP_META.sixCityRents[yr][city].mean);
+      } else if (type === 'cityMedian') {
+        setRentValue(APP_META.sixCityRents[yr][city].median);
+      } else if (type === 'sixCityMean') {
+        const sum = APP_META.cities.reduce((acc, c) => acc + APP_META.sixCityRents[yr][c].mean, 0);
+        setRentValue(sum / APP_META.cities.length);
+      } else if (type === 'rir30') {
+        setRentValue(Math.round((state.salary * 0.30) / 100) * 100);
+      }
+    }
+
+    function applyAllSixCityAverage() {
+      const yr = state.year;
+      const age = state.age;
+      const avgSal = APP_META.cities.reduce((acc, c) => acc + APP_META.salary[yr][c][age].mean, 0) / APP_META.cities.length;
+      const avgRent = APP_META.cities.reduce((acc, c) => acc + APP_META.sixCityRents[yr][c].mean, 0) / APP_META.cities.length;
+      state.salary = Math.round(avgSal);
+      state.rent = Math.round(avgRent);
+      document.getElementById('inputSalary').value = state.salary;
+      document.getElementById('sliderSalary').value = Math.min(Math.max(state.salary, 25000), 180000);
+      document.getElementById('inputRent').value = state.rent;
+      document.getElementById('sliderRent').value = Math.min(Math.max(state.rent, 4000), 80000);
+      updateAll();
+    }
+
+    function resetLivingToOfficial() {
+      state.customLiving = false;
+      updateAll();
+    }
+
+    function setPPMode(mode) {
+      state.ppMode = mode;
+      const activeCls = 'px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-xs cursor-pointer';
+      const idleCls = 'px-2.5 py-1 rounded-md text-slate-500 hover:text-slate-900 cursor-pointer';
+      document.getElementById('ppModeGross').className = mode === 'gross' ? activeCls : idleCls;
+      document.getElementById('ppModeAfterRent').className = mode === 'afterRent' ? activeCls : idleCls;
+      document.getElementById('ppModeResidual').className = mode === 'residual' ? activeCls : idleCls;
+      updateAll();
+    }
+
+    function updateAll() {
+      const yr = state.year;
+      const age = state.age;
+      const city = state.city;
+      const sal = state.salary;
+      const rent = state.rent;
+
+      const cpi = APP_META.cpi[yr] || 100;
+      const rentCpi = APP_META.rentCpi[yr] || 100;
+      const cpiRatio = cpi / 100;
+
+      document.getElementById('cpiInfoTag').textContent =
+        `${yr}年 總CPI ${cpi.toFixed(2)} ｜ 房租CPI ${rentCpi.toFixed(2)}`;
+      document.getElementById('chartYrLabel').textContent = yr;
+
+      if (!state.customLiving) {
+        state.living = getOfficialLivingExpense(city, yr);
+        document.getElementById('inputLiving').value = state.living;
+        document.getElementById('sliderLiving').value = Math.min(Math.max(state.living, 8000), 50000);
+      }
+      const living = state.living;
+
+      // --- STEP 2: RIR & Residual Income ---
+      const rir = (rent / sal) * 100;
+      const residual = sal - rent - living;
+      const grade = classifyAffordability(rir, residual);
+
+      const overallPill = document.getElementById('overallGradePill');
+      overallPill.textContent = `綜合分級：${grade.fullLabel}`;
+      overallPill.className = `px-3.5 py-1.5 rounded-lg text-xs font-bold self-start sm:self-auto ${grade.badgeClass}`;
+
+      // RIR Card
+      document.getElementById('rirValue').textContent = rir.toFixed(1) + '%';
+      document.getElementById('rirBar').style.width = Math.min(rir, 100) + '%';
+      const rirBadge = document.getElementById('rirBadge');
+      const rirBar = document.getElementById('rirBar');
+
+      let rirStatusDesc = '';
+      if (rir <= 30) {
+        rirBadge.textContent = '可負擔 (≤30%)';
+        rirBadge.className = 'px-2.5 py-0.5 rounded-md text-xs font-bold badge-l1';
+        rirBar.className = 'h-full bg-emerald-600 transition-all duration-300';
+        rirStatusDesc = '低於 30% 警戒線，代表房租佔薪資比例尚在合理範圍內';
+      } else if (rir <= 40) {
+        rirBadge.textContent = '負擔偏重 (30–40%)';
+        rirBadge.className = 'px-2.5 py-0.5 rounded-md text-xs font-bold badge-l3';
+        rirBar.className = 'h-full bg-amber-500 transition-all duration-300';
+        rirStatusDesc = '超過 30% 警戒線，代表房租對每月薪資已造成偏重壓力';
+      } else if (rir <= 50) {
+        rirBadge.textContent = '過度負擔 (40–50%)';
+        rirBadge.className = 'px-2.5 py-0.5 rounded-md text-xs font-bold badge-l4';
+        rirBar.className = 'h-full bg-orange-500 transition-all duration-300';
+        rirStatusDesc = '超過 40% 過度負擔線，代表房租嚴重排擠其他生活支出';
+      } else {
+        rirBadge.textContent = '嚴重負擔 (>50%)';
+        rirBadge.className = 'px-2.5 py-0.5 rounded-md text-xs font-bold badge-l5';
+        rirBar.className = 'h-full bg-rose-600 transition-all duration-300';
+        rirStatusDesc = '超過薪資一半以上，代表處於極高房租壓力狀態';
+      }
+
+      const cityMktRent = APP_META.sixCityRents[yr][city].mean;
+      const rentDiffCity = rent - cityMktRent;
+      document.getElementById('rirDesc').textContent =
+        `月租金 ${fmtNTD(rent)} 佔月薪 ${fmtNTD(sal)} 的 ${rir.toFixed(1)}%（${
+          rentDiffCity >= 0
+            ? `高於${city}平均租金 ${fmtNTD(cityMktRent)} 約 ${fmtNTD(rentDiffCity)}`
+            : `低於${city}平均租金 ${fmtNTD(cityMktRent)} 約 ${fmtNTD(Math.abs(rentDiffCity))}`
+        }）。`;
+
+      // Residual Card
+      document.getElementById('resValue').textContent = fmtNTD(residual);
+      document.getElementById('resRentVal').textContent = '-' + fmtNTD(rent);
+      document.getElementById('resLivingVal').textContent = '-' + fmtNTD(living);
+      document.getElementById('resNetVal').textContent = fmtNTD(residual);
+
+      const resBadge = document.getElementById('resBadge');
+      const resValEl = document.getElementById('resValue');
+      const resNetEl = document.getElementById('resNetVal');
+      let resStatusDesc = '';
+      if (residual >= 15000) {
+        resBadge.textContent = '充裕安全 (≥1.5萬)';
+        resBadge.className = 'px-2.5 py-0.5 rounded-md text-xs font-bold badge-l1';
+        resValEl.className = 'text-3xl sm:text-4xl font-black text-emerald-700';
+        resNetEl.className = 'font-black text-emerald-700 mt-0.5';
+        resStatusDesc = '扣除房租與基本生活費後仍有 1.5 萬元以上餘額，代表儲蓄與生活餘裕充裕';
+      } else if (residual >= 10000) {
+        resBadge.textContent = '穩健緩衝 (1–1.5萬)';
+        resBadge.className = 'px-2.5 py-0.5 rounded-md text-xs font-bold badge-l2';
+        resValEl.className = 'text-3xl sm:text-4xl font-black text-sky-700';
+        resNetEl.className = 'font-black text-sky-700 mt-0.5';
+        resStatusDesc = '扣除必要開銷後仍有 1 萬至 1.5 萬元餘額，代表基本生活穩健尚可';
+      } else if (residual >= 0) {
+        resBadge.textContent = '生存警戒 (0–1萬)';
+        resBadge.className = 'px-2.5 py-0.5 rounded-md text-xs font-bold badge-l3';
+        resValEl.className = 'text-3xl sm:text-4xl font-black text-amber-600';
+        resNetEl.className = 'font-black text-amber-600 mt-0.5';
+        resStatusDesc = '扣除必要開銷後餘額低於 1 萬元安全線，代表可自由支配與儲蓄空間偏緊';
+      } else {
+        resBadge.textContent = '住房貧窮 (<0)';
+        resBadge.className = 'px-2.5 py-0.5 rounded-md text-xs font-bold badge-l5';
+        resValEl.className = 'text-3xl sm:text-4xl font-black text-rose-600';
+        resNetEl.className = 'font-black text-rose-600 mt-0.5';
+        resStatusDesc = '扣除房租與基本生活費後呈現負值，代表每月入不敷出';
+      }
+
+      document.getElementById('resDesc').textContent = residual >= 0
+        ? `扣除月租金 ${fmtNTD(rent)} 與${city}基本生活費 ${fmtNTD(living)} 後，每月剩餘 ${fmtNTD(residual)}。`
+        : `扣除月租金 ${fmtNTD(rent)} 與${city}基本生活費 ${fmtNTD(living)} 後，每月短缺 ${fmtNTD(Math.abs(residual))}。`;
+
+      // Concise objective summary lines
+      document.getElementById('rirSummaryLine').innerHTML =
+        `<strong>租金所得比（${rir.toFixed(1)}%）：</strong>代表每月房租佔總薪資的比例，${rirStatusDesc}。`;
+      document.getElementById('resSummaryLine').innerHTML =
+        `<strong>剩餘所得法（${fmtNTD(residual)}）：</strong>代表薪資扣除房租與基本生活費後的實際可支配餘額，${resStatusDesc}。`;
+
+      // --- STEP 3: Six-City Grading Comparison ---
+      renderSixCityComparison(yr, age, sal, rent, cpiRatio);
+
+      // --- STEP 4A: PR Percentile ---
+      const salStats = APP_META.salary[yr][city][age];
+      const pr = computePR(sal, salStats.mean, salStats.median);
+      document.getElementById('prTitleCity').textContent = city;
+      document.getElementById('prTitleAge').textContent = age;
+      document.getElementById('prScoreVal').textContent = pr.toFixed(1);
+      document.getElementById('kpiUserSal').textContent = fmtNTD(sal);
+      document.getElementById('kpiUserAnnual').textContent = `年薪約 ${(sal * 12 / 10000).toFixed(1)} 萬`;
+      document.getElementById('kpiMedSal').textContent = fmtNTD(salStats.median);
+      document.getElementById('kpiMeanSal').textContent = fmtNTD(salStats.mean);
+
+      const diffMed = sal - salStats.median;
+      const elDiffMed = document.getElementById('kpiDiffMed');
+      elDiffMed.textContent = diffMed >= 0 ? `高於中位數 ${fmtNTD(diffMed)}` : `低於中位數 ${fmtNTD(Math.abs(diffMed))}`;
+      elDiffMed.className = 'text-[11px] font-semibold ' + (diffMed >= 0 ? 'text-emerald-700' : 'text-rose-700');
+
+      const diffMean = sal - salStats.mean;
+      const elDiffMean = document.getElementById('kpiDiffMean');
+      elDiffMean.textContent = diffMean >= 0 ? `高於平均 ${fmtNTD(diffMean)}` : `低於平均 ${fmtNTD(Math.abs(diffMean))}`;
+      elDiffMean.className = 'text-[11px] font-semibold ' + (diffMean >= 0 ? 'text-emerald-700' : 'text-rose-700');
+
+      const projTag = yr === '115' ? '（115年薪資為依113–114年增率推估基準）' : '';
+      document.getElementById('prNarrative').innerHTML =
+        `在 <strong>${yr}年${city}「${age}」</strong>受僱者中，您的月薪 <strong>${fmtNTD(sal)}</strong> 高於約 <strong>${pr.toFixed(1)}%</strong> 的同儕。 <span class="text-xs text-slate-400">${projTag}</span>`;
+
+      renderPRChart(sal, salStats.mean, salStats.median, city, age);
+
+      // --- STEP 4B: Purchasing Power Converter ---
+      updatePurchasingPower(sal, rent, residual, cpi);
+    }
+
+    function updatePurchasingPower(sal, rent, residual, cpi) {
+      let targetNominal = sal;
+      let labelText = '名目月薪總額：';
+      if (state.ppMode === 'afterRent') {
+        targetNominal = sal - rent;
+        labelText = '扣除月租金後可支配金額：';
+      } else if (state.ppMode === 'residual') {
+        targetNominal = residual;
+        labelText = '扣租與生活費後剩餘所得：';
+      }
+
+      const cpiRatio = cpi / 100;
+      const real110 = Math.round(targetNominal / cpiRatio);
+
+      document.getElementById('ppTargetLabel').textContent = labelText;
+      document.getElementById('ppNominalAmt').textContent = fmtNTD(targetNominal);
+      document.getElementById('ppRealAmt').textContent = fmtNTD(real110);
+      document.getElementById('ppEffectiveCpiBadge').textContent = `有效 CPI：${cpi.toFixed(2)}`;
+
+      if (targetNominal <= 0) {
+        document.getElementById('ppInflationNote').textContent = '該項目金額為零或負值，扣除必要支出後已無額外可支配購買力。';
+      } else {
+        const lost = targetNominal - real110;
+        document.getElementById('ppInflationNote').textContent =
+          `相較 110 年物價基期 (100.0)，${state.year} 年物價水準 (${cpi.toFixed(2)}) 使實質購買力縮水 ${fmtNTD(lost)}。`;
+      }
+
+      // Only Bento & Pearl Milk Tea
+      const items = [
+        { name: '便當', basePrice: 89, unit: '個' },
+        { name: '珍奶', basePrice: 60, unit: '杯' }
+      ];
+
+      const container = document.getElementById('ppBasketContainer');
+      container.innerHTML = '';
+      items.forEach(item => {
+        const curPrice = Math.round(item.basePrice * cpiRatio);
+        const qty = targetNominal > 0 ? (targetNominal / curPrice) : 0;
+        const qty110 = targetNominal > 0 ? (targetNominal / item.basePrice) : 0;
+        const lostQty = Math.max(0, qty110 - qty);
+
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/80';
+        row.innerHTML = `
+          <div>
+            <div class="text-sm font-bold text-slate-900">${item.name}</div>
+            <div class="text-xs text-slate-500 mt-0.5">當期單價約 ${fmtNTD(curPrice)}（110年基期 ${fmtNTD(item.basePrice)}）</div>
+          </div>
+          <div class="text-right">
+            <div class="text-lg font-black text-slate-900">${qty >= 10 ? Math.floor(qty).toLocaleString() : qty.toFixed(1)} ${item.unit}</div>
+            ${lostQty >= 0.1
+              ? `<div class="text-[11px] text-rose-600 font-medium">較110年少買 ${lostQty >= 10 ? Math.floor(lostQty) : lostQty.toFixed(1)} ${item.unit}</div>`
+              : `<div class="text-[11px] text-slate-400">110年基期：${qty110 >= 10 ? Math.floor(qty110) : qty110.toFixed(1)} ${item.unit}</div>`
+            }
+          </div>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    function renderSixCityComparison(yr, age, userSal, userRent, cpiRatio) {
+      const tbody = document.getElementById('sixCityTableBody');
+      tbody.innerHTML = '';
+
+      const cityLabels = APP_META.cities;
+      const userRentResSeries = [];
+      const mktRentResSeries = [];
+      const mktSalSeries = [];
+      const mktRentSeries = [];
+
+      const userRir = (userRent / userSal) * 100;
+
+      cityLabels.forEach(c => {
+        const meanSal = APP_META.salary[yr][c][age].mean;
+        const mktMeanRent = APP_META.sixCityRents[yr][c].mean;
+        const living = Math.round((APP_META.baseLiving110[c] || 18000) * cpiRatio);
+
+        const resUserRent = userSal - userRent - living;
+        const gradeUserRent = classifyAffordability(userRir, resUserRent);
+
+        const mktRir = (mktMeanRent / userSal) * 100;
+        const resMktRent = userSal - mktMeanRent - living;
+        const gradeMktRent = classifyAffordability(mktRir, resMktRent);
+
+        userRentResSeries.push(resUserRent);
+        mktRentResSeries.push(resMktRent);
+        mktSalSeries.push(meanSal);
+        mktRentSeries.push(mktMeanRent);
+
+        const isSelected = c === state.city;
+        const tr = document.createElement('tr');
+        tr.className = isSelected ? 'bg-slate-100/80 font-bold' : 'hover:bg-slate-50';
+        tr.innerHTML = `
+          <td class="py-2.5 px-3 whitespace-nowrap">${c} ${isSelected ? '<span class="text-[10px] bg-slate-800 text-white px-1.5 py-0.5 rounded ml-1">目前</span>' : ''}</td>
+          <td class="py-2.5 px-3 text-right">${fmtNTD(meanSal)}</td>
+          <td class="py-2.5 px-3 text-right">${fmtNTD(mktMeanRent)}</td>
+          <td class="py-2.5 px-3 text-right text-slate-500">${fmtNTD(living)}</td>
+          <td class="py-2.5 px-3 text-right font-black ${resUserRent < 0 ? 'text-rose-600' : (resUserRent < 10000 ? 'text-amber-600' : 'text-emerald-700')}">${fmtNTD(resUserRent)}</td>
+          <td class="py-2.5 px-3 text-center whitespace-nowrap">
+            <span class="px-2 py-0.5 rounded-md text-xs font-bold ${gradeUserRent.badgeClass}">${gradeUserRent.shortLabel}</span>
+          </td>
+          <td class="py-2.5 px-3 text-center whitespace-nowrap">
+            <span class="px-2 py-0.5 rounded-md text-xs font-bold ${gradeMktRent.badgeClass}">${gradeMktRent.shortLabel} (${mktRir.toFixed(0)}%)</span>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      const ctx1 = document.getElementById('sixCityChart');
+      if (ctx1 && typeof Chart !== 'undefined') {
+        if (charts.sixCity) charts.sixCity.destroy();
+        charts.sixCity = new Chart(ctx1, {
+          type: 'bar',
+          data: {
+            labels: cityLabels,
+            datasets: [
+              {
+                label: `以「輸入租金 ${fmtNTD(userRent)}」計算之剩餘所得`,
+                data: userRentResSeries,
+                backgroundColor: '#334155',
+                borderRadius: 4
+              },
+              {
+                label: '以「各都平均租金」計算之剩餘所得',
+                data: mktRentResSeries,
+                backgroundColor: '#94a3b8',
+                borderRadius: 4
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'top', labels: { boxWidth: 10, font: { size: 11 } } } },
+            scales: {
+              y: { title: { display: true, text: '每月剩餘所得 (元)', font: { size: 10 } } }
+            }
+          }
+        });
+      }
+
+      const ctx2 = document.getElementById('sixCityMarketChart');
+      if (ctx2 && typeof Chart !== 'undefined') {
+        if (charts.sixCityMkt) charts.sixCityMkt.destroy();
+        charts.sixCityMkt = new Chart(ctx2, {
+          type: 'bar',
+          data: {
+            labels: cityLabels,
+            datasets: [
+              {
+                label: `${age}平均月薪`,
+                data: mktSalSeries,
+                backgroundColor: '#475569',
+                borderRadius: 4
+              },
+              {
+                label: '平均月租金',
+                data: mktRentSeries,
+                backgroundColor: '#cbd5e1',
+                borderRadius: 4
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'top', labels: { boxWidth: 10, font: { size: 11 } } } },
+            scales: {
+              y: { beginAtZero: true, title: { display: true, text: '金額 (元)', font: { size: 10 } } }
+            }
+          }
+        });
+      }
+    }
+
+    function renderPRChart(userSal, meanVal, medVal, city, age) {
+      const ctx = document.getElementById('prDistChart');
+      if (!ctx || typeof Chart === 'undefined') return;
+
+      const { mu, sigma } = computeLogNormalParams(meanVal, medVal);
+      const minX = 15000;
+      const maxX = Math.max(130000, Math.ceil(userSal * 1.35 / 10000) * 10000);
+      const steps = 60;
+      const labels = [];
+      const pdfVals = [];
+      const userMarker = [];
+      const medMarker = [];
+
+      let closestUserIdx = 0;
+      let closestMedIdx = 0;
+      let minUserDiff = Infinity;
+      let minMedDiff = Infinity;
+
+      for (let i = 0; i <= steps; i++) {
+        const x = minX + (maxX - minX) * (i / steps);
+        labels.push((x / 1000).toFixed(0) + 'k');
+        const pdf = (1 / (x * sigma * Math.sqrt(2 * Math.PI))) *
+          Math.exp(-Math.pow(Math.log(x) - mu, 2) / (2 * sigma * sigma));
+        pdfVals.push(pdf * 100000);
+
+        if (Math.abs(x - userSal) < minUserDiff) { minUserDiff = Math.abs(x - userSal); closestUserIdx = i; }
+        if (Math.abs(x - medVal) < minMedDiff) { minMedDiff = Math.abs(x - medVal); closestMedIdx = i; }
+      }
+
+      for (let i = 0; i <= steps; i++) {
+        userMarker.push(i === closestUserIdx ? pdfVals[i] : null);
+        medMarker.push(i === closestMedIdx ? pdfVals[i] : null);
+      }
+
+      if (charts.pr) charts.pr.destroy();
+      charts.pr = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: `${city}${age}薪資分布`,
+              data: pdfVals,
+              borderColor: '#334155',
+              backgroundColor: 'rgba(51, 65, 85, 0.08)',
+              fill: true,
+              tension: 0.35,
+              pointRadius: 0
+            },
+            {
+              label: '您的薪資落點',
+              data: userMarker,
+              borderColor: '#e11d48',
+              backgroundColor: '#e11d48',
+              pointRadius: 6,
+              pointHoverRadius: 8,
+              showLine: false
+            },
+            {
+              label: '官方中位數 (PR 50)',
+              data: medMarker,
+              borderColor: '#059669',
+              backgroundColor: '#059669',
+              pointRadius: 5,
+              pointStyle: 'rectRot',
+              showLine: false
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'top', labels: { boxWidth: 10, font: { size: 11 } } },
+            tooltip: { enabled: true }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { maxTicksLimit: 10, font: { size: 10 } } },
+            y: { display: false }
+          }
+        }
+      });
+    }
+
+    document.getElementById('inputYear').addEventListener('change', e => { state.year = e.target.value; updateAll(); });
+    document.getElementById('inputAge').addEventListener('change', e => { state.age = e.target.value; updateAll(); });
+    document.getElementById('inputCity').addEventListener('change', e => { state.city = e.target.value; updateAll(); });
+
+    document.getElementById('inputSalary').addEventListener('input', e => {
+      const v = parseInt(e.target.value, 10);
+      if (!isNaN(v) && v >= 5000) {
+        state.salary = v;
+        document.getElementById('sliderSalary').value = Math.min(Math.max(v, 25000), 180000);
+        updateAll();
+      }
+    });
+    document.getElementById('sliderSalary').addEventListener('input', e => {
+      state.salary = parseInt(e.target.value, 10);
+      document.getElementById('inputSalary').value = state.salary;
+      updateAll();
+    });
+
+    document.getElementById('inputRent').addEventListener('input', e => {
+      const v = parseInt(e.target.value, 10);
+      if (!isNaN(v) && v >= 1000) {
+        state.rent = v;
+        document.getElementById('sliderRent').value = Math.min(Math.max(v, 4000), 80000);
+        updateAll();
+      }
+    });
+    document.getElementById('sliderRent').addEventListener('input', e => {
+      state.rent = parseInt(e.target.value, 10);
+      document.getElementById('inputRent').value = state.rent;
+      updateAll();
+    });
+
+    document.getElementById('inputLiving').addEventListener('input', e => {
+      const v = parseInt(e.target.value, 10);
+      if (!isNaN(v) && v >= 1000) {
+        state.customLiving = true;
+        state.living = v;
+        document.getElementById('sliderLiving').value = Math.min(Math.max(v, 8000), 50000);
+        updateAll();
+      }
+    });
+    document.getElementById('sliderLiving').addEventListener('input', e => {
+      state.customLiving = true;
+      state.living = parseInt(e.target.value, 10);
+      document.getElementById('inputLiving').value = state.living;
+      updateAll();
+    });
+
+    updateAll();
+  </script>
+</body>
+</html>
